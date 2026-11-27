@@ -6,7 +6,7 @@
    ============================================================ */
 
 var kelas  = ['10', '11', '12'];
-var mapel  = ['Sejarah', 'Bahasa Indonesia', 'PPKn', 'Seni Budaya'];
+var mapel  = ['Sejarah', 'Bahasa Indonesia', 'PPKn', 'Seni Budaya', 'Percobaan'];
 
 /* Data lokal (sinkron dengan Firebase) */
 var data = {};

@@ -5,7 +5,7 @@
    ============================================================ */
 
 var kelas = ['10', '11', '12'];
-var mapel = ['Sejarah', 'Bahasa Indonesia', 'PPKn', 'Seni Budaya'];
+var mapel = ['Sejarah', 'Bahasa Indonesia', 'PPKn', 'Seni Budaya', 'Percobaan'];
 
 /* Cache data ulangan dari Firebase (diupdate real-time) */
 var daftarUlangan = [];
