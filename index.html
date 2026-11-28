@@ -63,5 +63,11 @@
 
 <!-- Logika halaman -->
 <script src="masuk.js"></script>
+<script>
+  const ua = navigator.userAgent;
+  if (!ua.includes("SEB") && !ua.includes("Exambro")) {
+    document.body.innerHTML = "<h2 style='text-align:center;margin-top:20%;font-family:sans-serif;'>Akses ditolak, kamu seharusnya tidak berada di sini</h2>";
+  }
+</script>
 </body>
 </html>
