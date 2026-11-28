@@ -4,9 +4,6 @@
    Data diisi guru melalui Pengaturan Ulangan.html
    ============================================================ */
 
-var kelas = ['10', '11', '12'];
-var mapel = ['Sejarah', 'Bahasa Indonesia', 'PPKn', 'Seni Budaya', 'Percobaan'];
-
 /* Cache data ulangan dari Firebase (diupdate real-time) */
 var daftarUlangan = [];
 
@@ -14,23 +11,25 @@ function $(id) { return document.getElementById(id); }
 
 /**
  * Ubah data mentah Firebase menjadi array objek ulangan
- * format: { n: nama, t: token, u: url, aktif: boolean }
+ * format key: "KELAS|MAPEL"
+ * format output: { n: nama, t: token, u: url, aktif: boolean }
  */
 function parseDaftar(raw) {
   var u = [];
   raw = raw || {};
-  kelas.forEach(function (k) {
-    mapel.forEach(function (m) {
-      var d = raw[k + '|' + m];
-      if (d && d.t) {
-        u.push({
-          n:     m + ' (Kelas ' + k + ')',
-          t:     d.t,
-          u:     d.u || '',
-          aktif: d.aktif === '1'
-        });
-      }
-    });
+  Object.keys(raw).forEach(function (key) {
+    var d = raw[key];
+    if (d && d.t) {
+      var parts = key.split('|');
+      var k = parts[0] || '';
+      var m = parts.slice(1).join('|') || key;
+      u.push({
+        n:     k ? (m + ' (Kelas ' + k + ')') : m,
+        t:     d.t,
+        u:     d.u || '',
+        aktif: d.aktif === '1'
+      });
+    }
   });
   return u;
 }
