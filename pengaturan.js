@@ -120,6 +120,36 @@ function inisialisasiMapel(serverMapel, serverUlangan) {
 }
 
 /* ── Deteksi Token Kembar Lintas Kelas & Mapel ──────────────────────────── */
+function isLinkGoogleFormEdit(rawUrl) {
+  var str = (rawUrl || '').trim();
+  if (!str) return false;
+  try {
+    var parsed = new URL(str);
+    var host = parsed.hostname.toLowerCase();
+    var path = parsed.pathname.toLowerCase();
+    return host === 'docs.google.com' && path.indexOf('/forms/') !== -1 && /\/edit(\/|$)/.test(path);
+  } catch (e) {
+    return /docs\.google\.com\/forms\/.*\/edit(\/|\?|#|$)/i.test(str);
+  }
+}
+
+function perbaruiPeringatanLink(el) {
+  if (!el || el.dataset.f !== 'u') return;
+  var id    = buatId(el.dataset.k, el.dataset.m);
+  var errEl = $('err-u-' + id);
+  var val   = el.value.trim();
+
+  if (isLinkGoogleFormEdit(val)) {
+    el.setAttribute('aria-invalid', 'true');
+    if (errEl) {
+      errEl.textContent = 'Peringatan: Link mode Editor (/edit) terdeteksi. Gunakan link dari tombol Kirim (/viewform atau forms.gle).';
+    }
+  } else {
+    el.setAttribute('aria-invalid', val && !/^https:\/\//i.test(val) ? 'true' : 'false');
+    if (errEl) errEl.textContent = '';
+  }
+}
+
 function cekTokenKembar() {
   var petaToken = {};
   var adaKembar = false;
@@ -249,6 +279,7 @@ function bangunHTML() {
             '<input id="u-' + id + '" aria-label="Link Google Form ' + mEsc + ' kelas ' + k +
             '" data-k="' + k + '" data-m="' + mEsc + '" data-f="u"' +
             ' type="url" autocomplete="off" placeholder="https://forms.gle/...">' +
+            '<span class="field-err" id="err-u-' + id + '" role="alert"></span>' +
           '</td>' +
           '<td style="text-align:center">' +
             '<label class="switch" aria-label="Aktifkan ' + mEsc + ' kelas ' + k + '">' +
@@ -271,6 +302,7 @@ function bangunHTML() {
 function isiNilaiInput() {
   document.querySelectorAll('#grid input[type=text], #grid input[type=url]').forEach(function (el) {
     el.value = ambil(el.dataset.k, el.dataset.m, el.dataset.f);
+    if (el.dataset.f === 'u') perbaruiPeringatanLink(el);
 
     el.addEventListener('input', function () {
       var k   = el.dataset.k;
@@ -282,8 +314,7 @@ function isiNilaiInput() {
       data[key][el.dataset.f] = el.value.trim();
 
       if (el.dataset.f === 'u') {
-        el.setAttribute('aria-invalid',
-          el.value.trim() && !/^https:\/\//i.test(el.value.trim()) ? 'true' : 'false');
+        perbaruiPeringatanLink(el);
       } else if (el.dataset.f === 't') {
         cekTokenKembar();
       }
@@ -293,6 +324,11 @@ function isiNilaiInput() {
         var cb = $('a-' + id);
         if (cb) cb.checked = false;
         tampilkanToast(m + ' (Kelas ' + k + ') dinonaktifkan otomatis karena token atau link kosong.');
+      } else if (data[key]['aktif'] === '1' && isLinkGoogleFormEdit(data[key]['u'])) {
+        data[key]['aktif'] = '0';
+        var cbEdit = $('a-' + id);
+        if (cbEdit) cbEdit.checked = false;
+        tampilkanToast(m + ' (Kelas ' + k + ') dinonaktifkan otomatis karena link masih mode Editor (/edit).');
       }
 
       tandaiBerubah(key);
@@ -314,6 +350,13 @@ function isiNilaiInput() {
           tampilkanToast('Isi token dan link Google Form dulu untuk mengaktifkan ' + m + ' (Kelas ' + k + ').');
           var targetFokus = !tok ? $('t-' + id) : $('u-' + id);
           if (targetFokus) targetFokus.focus();
+          return;
+        }
+        if (isLinkGoogleFormEdit(url)) {
+          cb.checked = false;
+          tampilkanToast('Tidak bisa mengaktifkan ' + m + ' (Kelas ' + k + ') karena link masih mode Editor (/edit).');
+          var inputUrl = $('u-' + id);
+          if (inputUrl) inputUrl.focus();
           return;
         }
       }
@@ -541,6 +584,7 @@ db.ref('ulangan').on('value', function (snapshot) {
       var key = el.dataset.k + '|' + el.dataset.m;
       if (el !== document.activeElement && !perubahanLokal[key]) {
         el.value = ambil(el.dataset.k, el.dataset.m, el.dataset.f);
+        if (el.dataset.f === 'u') perbaruiPeringatanLink(el);
       }
     });
     document.querySelectorAll('#grid input[type=checkbox]').forEach(function (cb) {
