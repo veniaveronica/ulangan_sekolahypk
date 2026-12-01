@@ -56,9 +56,25 @@ db.ref('ulangan').on('value', function (snapshot) {
   console.error('Firebase error:', error);
 });
 
+/* ── Auto-clear input token jika diam selama 60 detik ──────────────────── */
+var idleTokenTimer = null;
+var IDLE_CLEAR_MS  = 60000;
+
+function resetIdleTokenTimer() {
+  clearTimeout(idleTokenTimer);
+  if (!$('token').value) return;
+  idleTokenTimer = setTimeout(function () {
+    $('token').value    = '';
+    $('err').textContent = '';
+  }, IDLE_CLEAR_MS);
+}
+
+$('token').addEventListener('input', resetIdleTokenTimer);
+
 /* ── Handler form submit siswa ─────────────────────────────────────────── */
 $('f').addEventListener('submit', function (e) {
   e.preventDefault();
+  clearTimeout(idleTokenTimer);
 
   var v = $('token').value.trim().toUpperCase();
 
@@ -69,14 +85,17 @@ $('f').addEventListener('submit', function (e) {
 
   if (!u) {
     $('err').textContent = 'Token salah. Periksa lagi atau tanya gurumu.';
+    $('token').value     = '';
     return;
   }
   if (!u.aktif) {
     $('err').textContent = 'Ujian ' + u.n + ' belum dibuka atau sudah ditutup.';
+    $('token').value     = '';
     return;
   }
   if (!u.u) {
     $('err').textContent = 'Link Google Form untuk ' + u.n + ' belum diisi guru.';
+    $('token').value     = '';
     return;
   }
 
